@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../models/weather_model.dart';
@@ -22,16 +23,22 @@ class ApiService {
     try {
       final resp = await http.get(uri).timeout(const Duration(seconds: 15));
       if (resp.statusCode != 200) {
-        throw Exception('Failed to fetch weather: ${resp.statusCode}');
+        throw Exception('Sorry, we cannot load weather information right now. Please try again later.');
       }
 
       // Decode JSON off the main thread to avoid UI jank
       final Map<String, dynamic> data = await compute(_decodeJson, resp.body);
       return WeatherModel.fromOpenMeteo(data);
-    } on TimeoutException catch (_) {
-      throw Exception('Request to Open-Meteo timed out.');
-    } on http.ClientException catch (e) {
-      throw Exception('Network error fetching weather: $e');
+    } on TimeoutException {
+      throw Exception('The request is taking too long. Please check your connection and try again.');
+    } on SocketException {
+      throw Exception('Please check your internet connection and try again.');
+    } on http.ClientException {
+      throw Exception('Please check your internet connection and try again.');
+    } on FormatException {
+      throw Exception('We could not read the weather data. Please try again later.');
+    } catch (_) {
+      throw Exception('Sorry, we could not load the weather right now. Please try again.');
     }
   }
 }

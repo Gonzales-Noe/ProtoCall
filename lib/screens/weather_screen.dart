@@ -61,7 +61,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
       if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
         if (!mounted) return;
         setState(() {
-          _error = 'Location permission denied';
+          _error = 'Please allow location access so we can show weather for your area.';
           _loading = false;
         });
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Location permission denied')));
@@ -79,9 +79,9 @@ class _WeatherScreenState extends State<WeatherScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString();
+        _error = _friendlyErrorMessage(e);
       });
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Location error: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_friendlyErrorMessage(e))));
     } finally {
       if (mounted) {
         setState(() {
@@ -107,7 +107,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString();
+        _error = _friendlyErrorMessage(e);
       });
     } finally {
       if (mounted) {
@@ -116,6 +116,31 @@ class _WeatherScreenState extends State<WeatherScreen> {
         });
       }
     }
+  }
+
+  String _friendlyErrorMessage(Object? error) {
+    const defaultMessage = 'Sorry, we couldn’t load the weather right now. Please try again in a moment.';
+    if (error == null) return defaultMessage;
+
+    final message = error
+        .toString()
+        .replaceFirst(RegExp(r'^Exception:\s*', caseSensitive: false), '')
+        .toLowerCase();
+
+    if (message.contains('permission')) {
+      return 'We need permission to access your location. Please allow location access and try again.';
+    }
+    if (message.contains('internet') || message.contains('connection') || message.contains('network') || message.contains('timeout')) {
+      return 'Please check your internet connection and try again.';
+    }
+    if (message.contains('unexpected response') || message.contains('weather data') || message.contains('read the weather')) {
+      return 'We could not read the weather data. Please try again later.';
+    }
+    if (message.contains('unable to load') || message.contains('cannot load') || message.contains('failed to load') || message.contains('sorry, we could not load')) {
+      return 'Sorry, we could not load the weather right now. Please try again in a moment.';
+    }
+
+    return defaultMessage;
   }
 
   Future<void> _onRefresh() async {
@@ -244,9 +269,39 @@ class _WeatherScreenState extends State<WeatherScreen> {
                   _SkeletonLoadingLayout(scaleFactor: scaleFactor)
                 else if (_error != null)
                   Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: Colors.red.shade700, borderRadius: BorderRadius.circular(8)),
-                    child: Text('Error: $_error', style: const TextStyle(color: Colors.white)),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1F2C3F),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFF4D82B1), width: 1.2),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'We’re having trouble loading the weather.',
+                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16 * scaleFactor),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _error!,
+                          style: TextStyle(color: Colors.white70, fontSize: 14 * scaleFactor),
+                        ),
+                        const SizedBox(height: 12),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            style: TextButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              backgroundColor: const Color(0x33FFFFFF),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
+                            onPressed: _load,
+                            child: const Text('Try again'),
+                          ),
+                        ),
+                      ],
+                    ),
                   )
                 else ...[
                   _TopCard(
