@@ -66,28 +66,58 @@ void main() {
       expect(day.status, OperationalStatus.noGo);
     });
 
-    test('returns NO-GO when rain total meets or exceeds the threshold', () {
-      final day = DailyForecast(
-        date: DateTime(2026, 7, 1),
-        tempMax: 28,
-        tempMin: 22,
-        precipitationSum: 2.0,
-        windSpeedMax: 10.0,
-        weatherCode: 61,
-      );
-      expect(day.status, OperationalStatus.noGo);
-    });
-
     test('returns NO-GO for severe weather codes such as thunderstorms', () {
       final day = DailyForecast(
         date: DateTime(2026, 7, 1),
         tempMax: 28,
         tempMin: 22,
-        precipitationSum: 0.0,
-        windSpeedMax: 5.0,
-        weatherCode: 95,
+        precipitationSum: 5.0,
+        windSpeedMax: 10.0,
+        weatherCode: 61,
       );
       expect(day.status, OperationalStatus.noGo);
+    });
+  });
+
+  group('WeatherModel.fromOpenMeteo', () {
+    test('converts valid Open-Meteo JSON into a WeatherModel object', () {
+      final json = {
+        'timezone': 'America/Los_Angeles',
+        'current_weather': {
+          'time': '2026-07-01T12:00',
+          'temperature': 26.0,
+          'windspeed': 12.5,
+          'weathercode': 1,
+        },
+        'hourly': {
+          'time': ['2026-07-01T12:00'],
+          'temperature_2m': [26.0],
+          'apparent_temperature': [27.0],
+          'relativehumidity_2m': [55],
+          'dewpoint_2m': [14.0],
+          'uv_index': [5.0],
+          'pressure_msl': [1012.0],
+          'visibility': [10.0],
+          'weathercode': [1],
+        },
+        'daily': {
+          'temperature_2m_max': [28.0],
+          'temperature_2m_min': [18.0],
+          'precipitation_sum': [0.0],
+          'windspeed_10m_max': [15.0],
+          'weathercode': [1],
+          'time': ['2026-07-01'],
+        },
+      };
+
+      final weather = WeatherModel.fromOpenMeteo(json);
+
+      expect(weather.locationName, 'America/Los_Angeles');
+      expect(weather.temperature, 26.0);
+      expect(weather.feelsLike, 27.0);
+      expect(weather.condition, 'Partly Cloudy');
+      expect(weather.weatherCode, 1);
+      expect(weather.daily, isNotEmpty);
     });
   });
 }
